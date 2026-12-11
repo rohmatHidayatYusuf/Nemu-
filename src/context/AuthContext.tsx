@@ -24,6 +24,14 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 const TOKEN_KEY = 'nemu_auth_token';
 
+async function safeParseJson(res: Response): Promise<Record<string, any>> {
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error('Terjadi kesalahan pada layanan login. Server tidak mengembalikan respons JSON.');
+  }
+  return res.json();
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
@@ -48,7 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     })
       .then(async (res) => {
         if (!res.ok) throw new Error('Invalid session');
-        const data = await res.json();
+        const data = await safeParseJson(res);
         setUser(data.user);
         setToken(storedToken);
       })
@@ -66,7 +74,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
+    const data = await safeParseJson(res);
     if (!res.ok) throw new Error(data.error || 'Gagal login.');
     localStorage.setItem(TOKEN_KEY, data.token);
     setToken(data.token);
@@ -80,7 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, password }),
     });
-    const data = await res.json();
+    const data = await safeParseJson(res);
     if (!res.ok) throw new Error(data.error || 'Gagal mendaftar.');
     localStorage.setItem(TOKEN_KEY, data.token);
     setToken(data.token);
@@ -94,7 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, password }),
     });
-    const data = await res.json();
+    const data = await safeParseJson(res);
     if (!res.ok) throw new Error(data.error || 'Gagal mendaftar sebagai pemilik usaha.');
     localStorage.setItem(TOKEN_KEY, data.token);
     setToken(data.token);

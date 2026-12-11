@@ -3,8 +3,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import initSqlJs from 'sql.js';
 
-const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
+const BUNDLED_DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
+const DATA_DIR = process.env.VERCEL ? path.join('/tmp', 'nemu-data') : BUNDLED_DATA_DIR;
 const DB_PATH = path.join(DATA_DIR, 'nemu.sqlite');
+const BUNDLED_DB_PATH = path.join(BUNDLED_DATA_DIR, 'nemu.sqlite');
 
 let dbInstance = null;
 
@@ -38,6 +40,9 @@ export async function getDb() {
 
   if (fs.existsSync(DB_PATH)) {
     const fileBuffer = fs.readFileSync(DB_PATH);
+    dbInstance = new SQL.Database(fileBuffer);
+  } else if (process.env.VERCEL && fs.existsSync(BUNDLED_DB_PATH)) {
+    const fileBuffer = fs.readFileSync(BUNDLED_DB_PATH);
     dbInstance = new SQL.Database(fileBuffer);
   } else {
     dbInstance = new SQL.Database();
